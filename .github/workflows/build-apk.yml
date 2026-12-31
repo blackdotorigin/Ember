@@ -53,18 +53,53 @@ jobs:
 
       - name: Run unit tests
         run: |
+          set -o pipefail
+          CMD="gradle"
           if [ -x "./gradlew" ]; then
-            ./gradlew --no-daemon testDebugUnitTest
-          else
-            gradle --no-daemon testDebugUnitTest
+            CMD="./gradlew"
+          fi
+          if ! $CMD --no-daemon --stacktrace testDebugUnitTest 2>&1 | tee test_build.log; then
+            echo "=== ERRORS ==="
+            python3 - <<'PY'
+          text = open("test_build.log", errors="replace").read()
+          lines = text.splitlines()
+          picked = []
+          for i, ln in enumerate(lines):
+              if any(k in ln for k in ("FAILURE:", "e: file://", "e: ", "error:", "FAILED", "What went wrong:", "Caused by:", "AssertionError", "Exception")):
+                  picked.append(ln[:500])
+          # Also include tail after "What went wrong:"
+          for i, ln in enumerate(lines):
+              if "What went wrong:" in ln:
+                  picked.extend(x[:500] for x in lines[i:i+25])
+                  break
+          seen = set()
+          for ln in picked:
+              if ln.strip() and ln not in seen:
+                  seen.add(ln)
+                  print("::error::" + ln.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))
+          PY
+            exit 1
           fi
 
       - name: Build Debug APK
         run: |
+          set -o pipefail
+          CMD="gradle"
           if [ -x "./gradlew" ]; then
-            ./gradlew --no-daemon assembleDebug
-          else
-            gradle --no-daemon assembleDebug
+            CMD="./gradlew"
+          fi
+          if ! $CMD --no-daemon assembleDebug 2>&1 | tee apk_build.log; then
+            python3 - <<'PY'
+          text = open("apk_build.log", errors="replace").read()
+          lines = text.splitlines()
+          seen = set()
+          for ln in lines:
+              if any(k in ln for k in ("FAILURE:", "e: file://", "e: ", "error:", "FAILED", "What went wrong:", "Caused by:")):
+                  if ln.strip() and ln not in seen:
+                      seen.add(ln)
+                      print("::error::" + ln[:500].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))
+          PY
+            exit 1
           fi
 
       - name: Prepare downloadable APK
