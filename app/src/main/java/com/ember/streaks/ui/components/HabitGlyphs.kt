@@ -237,12 +237,14 @@ private fun SunGlyph(
                 val coreR = r * 0.39f
                 val rayStart = r * 0.64f
                 val rayEnd = r * 0.86f
+                val cx = size.width * 0.5f
+                val cy = size.height * 0.5f
                 val rays = Array(8) { index ->
                     val angle = index * (PI / 4.0)
                     val dx = cos(angle).toFloat()
                     val dy = sin(angle).toFloat()
-                    Offset(center.x + dx * rayStart, center.y + dy * rayStart) to
-                        Offset(center.x + dx * rayEnd, center.y + dy * rayEnd)
+                    Offset(cx + dx * rayStart, cy + dy * rayStart) to
+                        Offset(cx + dx * rayEnd, cy + dy * rayEnd)
                 }
                 onDrawBehind {
                     drawCircle(color = tint.copy(alpha = 0.16f), radius = coreR, center = center)

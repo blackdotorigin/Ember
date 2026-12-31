@@ -77,7 +77,7 @@ object StreakEngine {
         if (lastDate != null && lastDate.isAfter(today)) {
             val updatedSet = updatedDates.toSet()
             var runEndingAtLast = 0
-            var cursor = lastDate
+            var cursor: LocalDate = lastDate
             while (cursor.toString() in updatedSet) {
                 runEndingAtLast++
                 cursor = cursor.minusDays(1)
